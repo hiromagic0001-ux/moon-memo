@@ -31,7 +31,7 @@ if (q.get("view") === "magician") magician(); else spectator(q.get("r"));
 function magician() {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
   const link = `${location.origin}${location.pathname}?r=${id}`;
-  app.innerHTML = `<h2>確認画面（版6）</h2><button id="share">相手に送る</button>
+  app.innerHTML = `<h2>確認画面（版7）</h2><button id="share">相手に送る</button>
     <button id="del">消去する</button><p id="st">待っています</p><img id="pic" alt="相手の絵">`;
   const st = document.getElementById("st"), pic = document.getElementById("pic");
   document.getElementById("share").onclick = () =>
@@ -76,6 +76,13 @@ function magician() {
   };
   document.getElementById("dark").onclick = () => show(false);
   document.getElementById("black").onclick = () => show(true);
+  // 上部の灰色を消す：暗い間は下のページも黒くする
+  new MutationObserver(() => {
+    const on = off.style.display === "block";
+    document.documentElement.style.background = document.body.style.background = on ? "#000" : "";
+    app.style.visibility = on ? "hidden" : "";
+    if (on) scrollTo(0, 0);
+  }).observe(off, {attributes: true, attributeFilter: ["style"]});
   document.getElementById("dark").onclick = () => { off.style.display = "block"; peek.style.visibility = "hidden"; };
   off.onpointerdown = e => {
     if (e.clientY < innerHeight * 0.15) { off.style.display = "none"; return; } // 上の端で戻る
