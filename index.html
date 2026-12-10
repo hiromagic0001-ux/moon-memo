@@ -31,7 +31,7 @@ if (q.get("view") === "magician") magician(); else spectator(q.get("r"));
 function magician() {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
   const link = `${location.origin}${location.pathname}?r=${id}`;
-  app.innerHTML = `<h2>確認画面（版5）</h2><button id="share">相手に送る</button>
+  app.innerHTML = `<h2>確認画面（版6）</h2><button id="share">相手に送る</button>
     <button id="del">消去する</button><p id="st">待っています</p><img id="pic" alt="相手の絵">`;
   const st = document.getElementById("st"), pic = document.getElementById("pic");
   document.getElementById("share").onclick = () =>
@@ -52,7 +52,7 @@ function magician() {
   app.insertAdjacentHTML("afterbegin", `<p>待ち受け画像：<input type="file" id="wall" accept="image/*"></p>`);
   document.getElementById("wall").onchange = e => {
     const f = e.target.files[0];
-    if (f) off.style.background = `#000 url(${URL.createObjectURL(f)}) center / cover no-repeat`;
+    if (f) { off.style.background = `#000 url(${URL.createObjectURL(f)}) center / cover no-repeat`; }
   };
   peek.style.opacity = ".5";
   // 今の日付と時刻を表示
@@ -63,6 +63,19 @@ function magician() {
     off.querySelector("#time").textContent = `${n.getHours()}:${String(n.getMinutes()).padStart(2,"0")}`;
   };
   tick(); setInterval(tick, 1000);
+  // 真っ暗モード：壁紙と時計を隠す
+  const clock = off.querySelector("#day").parentElement;
+  let wall = "#000";
+  document.getElementById("dark").textContent = "待ち受けにする";
+  document.getElementById("dark").insertAdjacentHTML("afterend", `<button id="black">真っ暗にする</button>`);
+  document.getElementById("wall").addEventListener("change", () => { wall = off.style.background; });
+  const show = black => {
+    off.style.background = black ? "#000" : wall;
+    clock.style.display = black ? "none" : "block";
+    off.style.display = "block"; peek.style.visibility = "hidden";
+  };
+  document.getElementById("dark").onclick = () => show(false);
+  document.getElementById("black").onclick = () => show(true);
   document.getElementById("dark").onclick = () => { off.style.display = "block"; peek.style.visibility = "hidden"; };
   off.onpointerdown = e => {
     if (e.clientY < innerHeight * 0.15) { off.style.display = "none"; return; } // 上の端で戻る
