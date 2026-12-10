@@ -9,7 +9,7 @@
 <style>
 :root{color-scheme:light dark;--bg:#eef0f6;--ink:#1d2340;--btn:#3d4a8a}
 @media (prefers-color-scheme:dark){:root{--bg:#141a33;--ink:#eef0f6;--btn:#8c9ae0}}
-body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN",serif;text-align:center}
+body{margin:0;padding:calc(env(safe-area-inset-top,0px) + 40px) 16px 16px;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN",serif;text-align:center}
 canvas,img{width:100%;max-width:480px;aspect-ratio:3/4;background:#fff;border-radius:12px}
 canvas{touch-action:none}
 button{font:inherit;padding:10px 20px;margin:6px;border:0;border-radius:99px;background:var(--btn);color:var(--bg)}
@@ -31,7 +31,7 @@ if (q.get("view") === "magician") magician(); else spectator(q.get("r"));
 function magician() {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
   const link = `${location.origin}${location.pathname}?r=${id}`;
-  app.innerHTML = `<h2>確認画面（版2）</h2><button id="share">相手に送る</button>
+  app.innerHTML = `<h2>確認画面（版3）</h2><button id="share">相手に送る</button>
     <button id="del">消去する</button><p id="st">待っています</p><img id="pic" alt="相手の絵">`;
   const st = document.getElementById("st"), pic = document.getElementById("pic");
   document.getElementById("share").onclick = () =>
