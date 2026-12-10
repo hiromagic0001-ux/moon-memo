@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>月のメモ</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef0f6;--ink:#1d2340;--btn:#3d4a8a}
+@media (prefers-color-scheme:dark){:root{--bg:#141a33;--ink:#eef0f6;--btn:#8c9ae0}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN",serif;text-align:center}
+canvas,img{width:100%;max-width:480px;aspect-ratio:3/4;background:#fff;border-radius:12px}
+canvas{touch-action:none}
+button{font:inherit;padding:10px 20px;margin:6px;border:0;border-radius:99px;background:var(--btn);color:var(--bg)}
+p{font-size:14px;word-break:break-all}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ここをFirebase Realtime DatabaseのURLに書き換える（末尾の / はなし）
+const DB = "https://moon-memo-9a867-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+const app = document.getElementById("app");
+const q = new URLSearchParams(location.search);
+const url = id => `${DB}/rooms/${id}.json`;
+
+if (q.get("view") === "magician") magician(); else spectator(q.get("r"));
+
+function magician() {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+  const link = `${location.origin}${location.pathname}?r=${id}`;
+  app.innerHTML = `<h2>確認画面</h2><button id="share">相手に送る</button>
+    <button id="del">消去する</button><p id="st">待っています</p><img id="pic" alt="相手の絵">`;
+  const st = document.getElementById("st"), pic = document.getElementById("pic");
+  document.getElementById("share").onclick = () =>
+    navigator.share ? navigator.share({url: link}) : navigator.clipboard.writeText(link);
+  document.getElementById("del").onclick = async () => {
+    await fetch(url(id), {method: "DELETE"});
+    pic.removeAttribute("src");
+  };
+  setInterval(async () => {
+    try {
+      const res = await fetch(url(id), {cache: "no-store"});
+      if (!res.ok) throw 0;
+      const d = await res.json();
+      if (d) { pic.src = d.img; st.textContent = "届きました"; }
+      else st.textContent = "待っています";
+    } catch { st.textContent = "接続できません。DBのURLとルールを確認してください"; }
+  }, 1500);
+}
+
+function spectator(id) {
+  if (!id) { app.textContent = "リンクが正しくありません"; return; }
+  app.innerHTML = `<h2>月のメモ</h2><p>この演技用の紙です。名前やパスワードなどは書かないでください。</p>
+    <canvas width="480" height="640"></canvas><br><button id="clr">書き直す</button>`;
+  const c = app.querySelector("canvas"), g = c.getContext("2d");
+  const start = Date.now();
+  let down = false;
+  const clear = () => { g.fillStyle = "#fff"; g.fillRect(0, 0, 480, 640); };
+  const send = () => {
+    if (Date.now() - start > 10 * 60 * 1000) return; // 10分で送信停止
+    fetch(url(id), {method: "PUT", body: JSON.stringify({img: c.toDataURL("image/jpeg", 0.6)})}).catch(() => {});
+  };
+  const pos = e => {
+    const r = c.getBoundingClientRect();
+    return [(e.clientX - r.left) * 480 / r.width, (e.clientY - r.top) * 640 / r.height];
+  };
+  clear();
+  c.onpointerdown = e => {
+    down = true; c.setPointerCapture(e.pointerId);
+    g.lineWidth = 5; g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#111";
+    g.beginPath(); g.moveTo(...pos(e));
+  };
+  c.onpointermove = e => { if (down) { g.lineTo(...pos(e)); g.stroke(); } };
+  c.onpointerup = c.onpointercancel = () => { down = false; send(); };
+  document.getElementById("clr").onclick = () => { clear(); send(); };
+}
+</script>
+</body>
+</html>
