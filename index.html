@@ -32,7 +32,7 @@ if (q.get("view") === "magician") magician(); else spectator(q.get("r"));
 function magician() {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
   const link = `${location.origin}${location.pathname}?r=${id}`;
-  app.innerHTML = `<h2>確認画面（版9）</h2><button id="share">相手に送る</button>
+  app.innerHTML = `<h2>確認画面（版10）</h2><button id="share">相手に送る</button>
     <button id="del">消去する</button><p id="st">待っています</p><img id="pic" alt="相手の絵">`;
   const st = document.getElementById("st"), pic = document.getElementById("pic");
   document.getElementById("share").onclick = () =>
@@ -69,13 +69,37 @@ function magician() {
   let wall = "#000";
   document.getElementById("dark").textContent = "待ち受けにする";
   document.getElementById("dark").insertAdjacentHTML("afterend", `<button id="black">真っ暗にする</button>`);
-  document.getElementById("wall").addEventListener("change", () => { wall = off.style.background; });
+  const note = document.createElement("p");
+  document.getElementById("wall").parentElement.after(note);
+  const setWall = data => {
+    wall = `#000 url("${data}") center / cover no-repeat`;
+    note.textContent = "壁紙：設定済み";
+  };
+  try { const saved = localStorage.getItem("wall"); if (saved) setWall(saved); } catch {}
+  document.getElementById("wall").onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1800 / im.height), cv = document.createElement("canvas");
+      cv.width = im.width * k; cv.height = im.height * k;
+      cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+      const data = cv.toDataURL("image/jpeg", 0.85);
+      setWall(data);
+      try { localStorage.setItem("wall", data); } catch {}
+    };
+    im.onerror = () => { note.textContent = "この画像は読み込めません"; };
+    im.src = URL.createObjectURL(f);
+  };
   const show = black => {
     off.style.background = black ? "#000" : wall;
     clock.style.display = black ? "none" : "block";
     off.style.display = "block"; peek.style.visibility = "hidden";
   };
-  document.getElementById("dark").onclick = () => show(false);
+  document.getElementById("dark").onclick = () => {
+    if (wall === "#000") { note.textContent = "先に壁紙を選んでください"; return; }
+    show(false);
+  };
   document.getElementById("black").onclick = () => show(true);
   // 上部の灰色を消す：暗い間は下のページも黒くする
   new MutationObserver(() => {
